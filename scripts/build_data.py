@@ -61,6 +61,25 @@ def dp(points, eps):
     return [p for p, k in zip(points, keep) if k]
 
 
+def motorised(act, prev=None):
+    """True when a Run action is really a vehicle segment (car / bus / GPS jump).
+
+    Slopes marks any fast GPS drift as a 'Run'; driving between resorts shows up as
+    runs of 60-90 km/h, impossible grades (>45%), or a descent following a 'lift'
+    that rides faster than 25 km/h (that lift is a vehicle too).
+    """
+    dist = act.get("distance", 0) or 0
+    vert = act.get("vertical", 0) or 0
+    avg = (act.get("average_speed", 0) or 0) * 3.6
+    top = (act.get("top_speed", 0) or 0) * 3.6
+    grade = vert / max(dist, 1)
+    if avg > 50 or grade > 0.45 or vert > 900 or top > 75:
+        return True
+    if prev is not None and prev.get("type") == "Lift" and (prev.get("average_speed", 0) or 0) * 3.6 > 25:
+        return True
+    return False
+
+
 def read_log(text):
     pts = []
     for line in text.splitlines():
@@ -90,8 +109,14 @@ def build(athlete_id, email, password, outdir):
         d = days.setdefault(key, {"date": key, "resort": ", ".join(a.get("resort_names") or []),
                                   "runs": [], "lifts": [], "vertical_m": 0.0, "distance_km": 0.0,
                                   "time_sec": 0.0, "top_speed_kmh": 0.0})
-        for act in a.get("actions", []):
+        actions = a.get("actions", [])
+        for ai, act in enumerate(actions):
             if act.get("type") not in ("Run", "Lift"):
+                continue
+            prev = actions[ai - 1] if ai > 0 else None
+            if act["type"] == "Run" and motorised(act, prev):
+                print("  dropped motorised run", key, round((act.get("distance", 0) or 0) / 1000, 2), "km",
+                      round((act.get("top_speed", 0) or 0) * 3.6, 1), "km/h")
                 continue
             seg = [p for p in pts if act["start"] <= p[0] <= act["end"]]
             line = [[round(p[1], 5), round(p[2], 5)] for p in dp(seg, 0.00007)]

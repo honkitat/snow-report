@@ -22,7 +22,7 @@ Live: https://honkitat.github.io/snow-report/
 data/
   athletes.json      # who's in the report: [{id,name,color,sub,full}]
   joe.json           # one file per athlete: seasons -> days -> runs (with polylines)
-  benny.json         # summary-only athlete (comparison numbers only)
+  chloe.json         # second athlete — motorised runs filtered out
 photos.json          # gallery entries {file,title,artist,license,page}
 images/              # gallery files
 ```
@@ -53,6 +53,20 @@ images/              # gallery files
    ε=0.00007°) and writes `data/<id>.json`.
 3. Add `{"id":"<id>","name":"…","color":"#a3e635","sub":"Slopes · Android","full":true}` to `data/athletes.json`.
 4. Commit & push — the athlete chip appears in the top bar, with their own seasons and map.
+
+## Motorised / driving segments
+
+Slopes labels fast GPS drift and driving between resorts as `Run` actions (Chloe's 24 Dec
+recording had 88 km/h "runs" and a 1,002 m drop in 30 s). `scripts/build_data.py` drops any
+`Run` that is:
+
+- average speed > 50 km/h, or top speed > 75 km/h
+- vertical / distance > 45 % (impossible gradient) or vertical > 900 m
+- preceded by a `Lift` whose average speed is > 25 km/h (that "lift" is a vehicle)
+
+Dropped runs are printed at build time and never reach `data/<id>.json`. For Chloe this
+removes 3 segments (2 on 2026-12-24, 1 on 2025-01-30); her 2026/27 season top speed falls
+from 88.1 to **43.8 km/h**.
 
 ## Add a comparison-only athlete
 
