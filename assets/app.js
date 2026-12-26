@@ -4,7 +4,7 @@ const state = {
   seasonIdx: 0, dayKey: 'all', colorMode: 'vertical', showLifts: true,
   map: null, runLayers: [], casing: [], liftLayer: null, charts: [],
   sortKey: 'vert_m', sortDir: -1, query: '', selectedRun: null,
-  photos: []
+  photos: [], _cache: {}
 };
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -64,7 +64,6 @@ async function loadAthlete(id) {
   buildSeasonSelect();
   renderAll();
   renderSeasons();
-  renderCompare();
 }
 
 function hideSections(hide) {
@@ -99,7 +98,7 @@ function visibleDays() {
 function flatRuns() {
   const out = [];
   allDays().forEach(d => (d.runs || []).forEach(r => out.push({ ...r, date: d.date, resort: d.resort })));
-  out.forEach((r, i) => { r.g = i + 1; });
+  out.forEach((r, i) => { r.g = i + 1; r.grade = r.vert_m / (r.dist_km * 1000 + 1) * 100; });
   return out;
 }
 
@@ -184,7 +183,8 @@ function drawMap() {
     g.addTo(m); state.liftLayer = g;
   }
 
-  const key = state.colorMode === 'speed' ? 'top_kmh' : 'vert_m';
+  runs.forEach(r => { r.grade = r.vert_m / (r.dist_km * 1000 + 1) * 100; });
+  const key = state.colorMode === 'speed' ? 'top_kmh' : state.colorMode === 'grade' ? 'grade' : 'vert_m';
   const vals = runs.map(r => r[key]);
   const min = Math.min(...vals), max = Math.max(...vals);
 
@@ -206,7 +206,7 @@ function drawMap() {
   $('#mapLegend').innerHTML = `
     <span>${runs.length} runs</span>
     <div class="grad"></div>
-    <span>${fmt(min)} → ${fmt(max)} ${state.colorMode === 'speed' ? 'km/h' : 'm vertical'}</span>
+    <span>${fmt(min)} → ${fmt(max)} ${state.colorMode === 'speed' ? 'km/h' : state.colorMode === 'grade' ? 'm/km (avg %)' : 'm vertical'}</span>
     <span><span class="line"></span>lifts</span>`;
 }
 
@@ -230,6 +230,7 @@ function renderRunPanel(r) {
     <div class="rp-row"><span>Distance</span><span>${fmt1(r.dist_km)} km</span></div>
     <div class="rp-row"><span>Duration</span><span>${fmtTime(r.sec / 60)}</span></div>
     <div class="rp-row"><span>Top speed</span><span>${fmt1(r.top_kmh)} km/h</span></div>
+    <div class="rp-row"><span>Avg gradient</span><span>${fmt1(r.vert_m / (r.dist_km * 1000 + 1) * 100)} %</span></div>
     <div class="rp-row"><span>Altitude</span><span>${fmt(r.alt_min)} → ${fmt(r.alt_max)} m</span></div>
     <div class="rp-row"><span>Started</span><span>${new Date(r.start * 1000).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Tokyo' })} JST</span></div>`;
 }
@@ -285,12 +286,19 @@ function renderHighlights() {
   const longest = [...runs].sort((a, b) => b.dist_km - a.dist_km)[0];
   const fastest = [...runs].sort((a, b) => b.top_kmh - a.top_kmh)[0];
   const mostRuns = [...allDays()].sort((a, b) => b.runs.length - a.runs.length)[0];
+  const peak = Math.max(...runs.map(r => r.alt_max || 0));
+  const steep = [...runs].sort((a, b) => (b.vert_m / (b.dist_km * 1000 + 1)) - (a.vert_m / (a.dist_km * 1000 + 1)))[0];
+  const avgPerDay = season().totals.runs / season().totals.days;
   const dstr = d => new Date(d + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
   const cards = [
-    ['Biggest day', fmt(bestDay.vertical_m) + ' m', `${dstr(bestDay.date)} · ${bestDay.runs.length} runs`],
-    ['Longest run', fmt1(longest.dist_km) + ' km', `${dstr(longest.date)} · ${fmt(longest.vert_m)} m`],
-    ['Fastest run', fmt1(fastest.top_kmh) + ' km/h', `${dstr(fastest.date)} · ${fmt1(fastest.dist_km)} km`],
-    ['Most runs', mostRuns.runs.length + ' runs', `${dstr(mostRuns.date)} · ${fmt(mostRuns.vertical_m)} m`]
+    ['Days on snow', season().totals.days, 'season total'],
+    ['Season vertical', fmt(season().totals.vertical_m) + ' m', fmt(season().totals.distance_km) + ' km ridden'],
+    ['Highest point', fmt(peak) + ' m', 'altitude reached'],
+    ['The day you didn’t stop', fmt(bestDay.vertical_m) + ' m', `${dstr(bestDay.date)} · ${bestDay.runs.length} runs · ${fmt1(bestDay.distance_km)} km`],
+    ['Longest run', fmt1(longest.dist_km) + ' km', `${dstr(longest.date)} · ${fmt(longest.vert_m)} m drop`],
+    ['Top speed', fmt1(fastest.top_kmh) + ' km/h', `${dstr(fastest.date)} · ${fmt1(fastest.dist_km)} km`],
+    ['Most runs in a day', mostRuns.runs.length, `${dstr(mostRuns.date)} · ${fmt(mostRuns.vertical_m)} m`],
+    ['Steepest run (avg)', fmt1(steep.vert_m / (steep.dist_km * 1000 + 1) * 100) + '%', `${dstr(steep.date)} · ${fmt1(steep.dist_km)} km`]
   ];
   $('#hlGrid').innerHTML = cards.map(([k, v, s]) =>
     `<div class="hl"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`).join('');
@@ -316,6 +324,7 @@ function renderTable() {
       <td class="num">${fmt1(r.dist_km)}</td>
       <td class="num">${fmtTime(r.sec / 60)}</td>
       <td class="num">${fmt1(r.top_kmh)}</td>
+      <td class="num">${fmt1(r.vert_m / (r.dist_km * 1000 + 1) * 100)}%</td>
     </tr>`).join('');
 
   tb.querySelectorAll('tr').forEach(tr => tr.onclick = () => {
@@ -364,6 +373,7 @@ function renderSeasons() {
 
 function renderCompare() {
   const el = $('#compare');
+  if (!el) return;
   const other = state.athletes.find(a => !a.full);
   if (!other) { el.innerHTML = ''; return; }
   const s = season().totals;
@@ -388,6 +398,88 @@ function renderCompare() {
   });
 }
 
+/* ---------------- day timeline ---------------- */
+function renderTimeline() {
+  const el = $('#timeline');
+  const days = visibleDays();
+  if (!days.length) { el.innerHTML = ''; return; }
+  const JST = 9 * 3600;                       // seconds offset for display only
+  const dayStart = ts => Math.floor((ts + JST) / 86400) * 86400 - JST;   // JST midnight (epoch seconds)
+  const secOfDay = ts => ts - dayStart(ts);
+  const hhmm = t => new Date(t * 1000).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Tokyo' });
+
+  const lanes = days.map(d => {
+    const acts = [
+      ...d.runs.map(r => ({ ...r, type: 'run' })),
+      ...(d.lifts || []).map(l => ({ ...l, type: 'lift' }))
+    ].filter(a => a.start && a.sec).sort((a, b) => a.start - b.start);
+    return { d, acts };
+  }).filter(x => x.acts.length);
+  if (!lanes.length) { el.innerHTML = '<p class="hint">No timed runs.</p>'; return; }
+
+  const lo = Math.floor(Math.min(...lanes.flatMap(x => x.acts.map(a => secOfDay(a.start)))) / 3600) * 3600;
+  const hi = Math.ceil(Math.max(...lanes.flatMap(x => x.acts.map(a => secOfDay(a.start + a.sec)))) / 3600) * 3600;
+  const span = Math.max(3600, hi - lo);
+  const pct = v => ((v - lo) / span * 100);
+
+  // hour ticks
+  let ticks = '', grid = '';
+  for (let t = lo; t <= hi; t += 3600) {
+    ticks += `<span class="tl-tick" style="left:${pct(t).toFixed(2)}%">${String(t / 3600).padStart(2, '0')}:00</span>`;
+    grid += `<span class="tl-grid" style="left:${pct(t).toFixed(2)}%"></span>`;
+  }
+
+  const rows = lanes.map(({ d, acts }) => {
+    const blocks = acts.map(a => {
+      const s0 = secOfDay(a.start);
+      const left = pct(s0), width = Math.max(0.5, a.sec / span * 100);
+      const label = `${hhmm(a.start)}–${hhmm(a.start + a.sec)} · ${a.type} · ${fmt(a.vert_m)} m`;
+      return `<div class="tl-block ${a.type}" style="left:${left.toFixed(2)}%;width:${width.toFixed(2)}%" title="${label}"></div>`;
+    }).join('');
+    const first = acts[0].start, last = Math.max(...acts.map(a => a.start + a.sec));
+    return `<div class="tl-row">
+        <div class="tl-day">${new Date(d.date + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}<span>${hhmm(first)} → ${hhmm(last)}</span></div>
+        <div class="tl-track">${grid}${blocks}</div>
+      </div>`;
+  }).join('');
+
+  el.innerHTML = `<div class="tl-axis">${ticks}</div>` + rows;
+}
+
+/* ---------------- head to head ---------------- */
+async function renderHeadToHead() {
+  const el = $('#headToHead');
+  const full = state.athletes.filter(a => a.full);
+  if (full.length < 2) { el.innerHTML = '<p class="hint">Add a second athlete to compare.</p>'; return; }
+  const datas = await Promise.all(full.map(async a => {
+    if (a.id === state.athlete.id) return { a, d: state.data };
+    if (!state._cache[a.id]) state._cache[a.id] = await (await fetch(`data/${a.id}.json`)).json();
+    return { a, d: state._cache[a.id] };
+  }));
+  const idx = state.seasonIdx;
+  const rows = datas.map(({ a, d }) => {
+    const s = d.seasons[Math.min(idx, d.seasons.length - 1)];
+    return { a, label: s.label, t: s.totals };
+  });
+  const metrics = [['days', 'Days', ''], ['runs', 'Runs', ''], ['vertical_m', 'Vertical', 'm'],
+    ['distance_km', 'Distance', 'km'], ['time_min', 'Time', ''], ['top_speed_kmh', 'Top speed', 'km/h']];
+  el.innerHTML = metrics.map(([k, name, unit]) => {
+    const vals = rows.map(r => r.t[k]);
+    const max = Math.max(...vals) || 1;
+    return `<div class="h-card"><div class="h-k">${name}</div>` +
+      rows.map(r => {
+        const v = r.t[k];
+        const txt = k === 'time_min' ? fmtTime(v) : (k === 'vertical_m' ? fmt(v) : (Number.isInteger(v) ? v : fmt1(v)));
+        const win = v === Math.max(...vals);
+        return `<div class="h-row ${win ? 'win' : ''}">
+          <div class="h-name"><span class="dot" style="background:${r.a.color}"></span>${esc(r.a.name.split(' ')[0])}</div>
+          <div class="h-bar"><span style="width:${(v / max * 100).toFixed(1)}%;background:${r.a.color}"></span></div>
+          <div class="h-val">${txt}${unit ? ' ' + unit : ''}</div>
+        </div>`;
+      }).join('') + '</div>';
+  }).join('') + `<div class="h-note">${rows.map(r => `<span><span class="dot" style="background:${r.a.color}"></span>${esc(r.a.name)} — ${r.label}</span>`).join('')}</div>`;
+}
+
 /* ---------------- render all ---------------- */
 function renderAll() {
   renderHero();
@@ -396,6 +488,8 @@ function renderAll() {
   drawMap();
   renderCharts();
   renderHighlights();
+  renderTimeline();
+  renderHeadToHead();
   renderTable();
   renderSeasons();
 }

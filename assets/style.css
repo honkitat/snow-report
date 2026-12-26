@@ -199,3 +199,36 @@ footer p{margin:4px 0}
 ::-webkit-scrollbar-thumb{background:#334868;border-radius:99px;border:2px solid transparent;background-clip:padding-box}
 ::-webkit-scrollbar-thumb:hover{background:#4a648f;background-clip:padding-box}
 .panel,#hlGrid,.card{scroll-margin-top:74px}
+
+/* ---------- day timeline ---------- */
+#timeline{display:flex;flex-direction:column;gap:10px}
+.tl-row{display:grid;grid-template-columns:120px 1fr;gap:12px;align-items:center}
+.tl-day{font-size:12.5px;color:var(--txt);font-weight:600}
+.tl-day span{display:block;color:var(--muted);font-weight:400;font-size:11px}
+.tl-track{position:relative;height:26px;border-radius:8px;background:rgba(255,255,255,.04);border:1px solid var(--line);overflow:hidden}
+.tl-block{position:absolute;top:4px;height:16px;border-radius:4px;opacity:.95}
+.tl-block.run{background:linear-gradient(180deg,#22d3ee,#0ea5c4)}
+.tl-block.lift{background:#94a3b8;opacity:.55}
+
+/* ---------- head to head ---------- */
+.h2h{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.h-card{background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.h-k{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+.h-row{display:grid;grid-template-columns:64px 1fr auto;gap:8px;align-items:center;margin:7px 0;font-size:13px}
+.h-name{display:flex;align-items:center;gap:6px;color:#a9bbd9}
+.h-name .dot,.h-note .dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+.h-bar{height:8px;border-radius:99px;background:rgba(255,255,255,.07);overflow:hidden}
+.h-bar span{display:block;height:100%;border-radius:99px}
+.h-val{font-variant-numeric:tabular-nums;color:var(--muted)}
+.h-row.win .h-val{color:var(--txt);font-weight:700}
+.h-note{grid-column:1/-1;display:flex;gap:18px;font-size:12px;color:var(--muted);margin-top:4px}
+.h-note span{display:flex;align-items:center;gap:6px}
+@media(max-width:960px){.h2h{grid-template-columns:1fr 1fr};.tl-row{grid-template-columns:90px 1fr}}
+@media(max-width:560px){.h2h{grid-template-columns:1fr}}
+
+.tl-axis{position:relative;height:16px;margin-left:132px;margin-bottom:2px;border-bottom:1px solid rgba(255,255,255,.08)}
+.tl-tick{position:absolute;top:0;transform:translateX(-50%);font-size:10.5px;color:var(--muted);white-space:nowrap}
+.tl-tick::after{content:"";position:absolute;left:50%;top:14px;width:1px;height:6px;background:rgba(255,255,255,.12)}
+@media(max-width:960px){.tl-axis{margin-left:102px}}
+
+.tl-grid{position:absolute;top:0;bottom:0;width:1px;background:rgba(255,255,255,.06)}

@@ -11,8 +11,10 @@ Live: https://honkitat.github.io/snow-report/
 - **Hero totals** — days, runs, vertical, distance, time on snow, top speed (per season).
 - **Trail map** — every run drawn from the Slopes cleaned GPS log, coloured by vertical (or top speed); lift lines as dashed grey. Click a line for that run's numbers.
 - **Vertical / speed charts** by day.
-- **Highlights** — biggest day, longest run, fastest run, most runs.
-- **Every run table** — sortable + filterable; click a row to find it on the map.
+- **Day timeline** — every run and lift on a shared clock axis, so you can see the shape of a session.
+- **Season highlights** — 8 recap cards in the style of Slopes' Highlights (days, vertical, highest point, “the day you didn't stop”, longest run, top speed, most runs, steepest run).
+- **Head to head** — this season’s numbers, side by side with another athlete, bar per metric with the winner bolded.
+- **Every run table** — sortable + filterable (incl. avg gradient); click a row to find it on the map. Map can colour runs by vertical, top speed or steepness.
 - **Photo gallery** — Creative Commons mountain photos, credited, with lightbox.
 - **Seasons table** + **head-to-head** with another athlete.
 

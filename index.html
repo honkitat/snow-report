@@ -46,6 +46,7 @@
         <select id="colorMode" title="Colour runs by">
           <option value="vertical">Colour by vertical</option>
           <option value="speed">Colour by top speed</option>
+          <option value="grade">Colour by steepness</option>
         </select>
       </div>
     </div>
@@ -75,7 +76,15 @@
 
   <section class="panel">
     <div class="panel-head">
-      <div><h2>Highlights</h2></div>
+      <div><h2>Day timeline</h2><p class="hint">Runs and lifts through the day — the shape of a session.</p></div>
+      <div class="legend" style="margin:0"><span><span class="line" style="background:#22d3ee"></span>run</span><span><span class="line" style="background:#94a3b8"></span>lift</span></div>
+    </div>
+    <div id="timeline"></div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <div><h2>Season highlights</h2><p class="hint">The year's best numbers — in the style of Slopes' season recap.</p></div>
     </div>
     <div class="hl-grid" id="hlGrid"></div>
   </section>
@@ -99,6 +108,7 @@
             <th data-k="dist_km" class="num">Distance km</th>
             <th data-k="sec" class="num">Time</th>
             <th data-k="top_kmh" class="num">Top km/h</th>
+            <th data-k="grade" class="num">Grade</th>
           </tr>
         </thead>
         <tbody></tbody>
@@ -119,7 +129,13 @@
   <section class="panel">
     <div class="panel-head"><div><h2>Seasons</h2></div></div>
     <div class="table-wrap"><table class="seasons-table" id="seasonsTable"></table></div>
-    <div class="compare" id="compare"></div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <div><h2>Head to head</h2><p class="hint">This season, side by side.</p></div>
+    </div>
+    <div class="h2h" id="headToHead"></div>
   </section>
 
 </main>
