@@ -1,0 +1,16 @@
+[
+ {
+  "id": "joe",
+  "name": "Joe Hon",
+  "color": "#22d3ee",
+  "sub": "Slopes · Android",
+  "full": true
+ },
+ {
+  "id": "benny",
+  "name": "Benny",
+  "color": "#f472b6",
+  "sub": "2026/27 comparison only",
+  "full": false
+ }
+]

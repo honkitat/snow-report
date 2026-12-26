@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Snow Report — Joe Hon</title>
+<meta name="description" content="Interactive snowboarding report built from Slopes GPS data — maps, routes, stats and photos.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand"><span class="flake">❄</span> SNOW REPORT</div>
+  <nav class="athletes" id="athleteNav"></nav>
+  <div class="season-wrap">
+    <label for="seasonSel">Season</label>
+    <select id="seasonSel"></select>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="hero-glow"></div>
+  <div class="hero-inner">
+    <p class="eyebrow" id="heroEyebrow">2026 / 27</p>
+    <h1 id="heroName">Joe Hon</h1>
+    <p class="hero-sub" id="heroSub"></p>
+    <div class="stat-grid" id="statCards"></div>
+  </div>
+</section>
+
+<main>
+
+  <section class="panel map-panel">
+    <div class="panel-head">
+      <div>
+        <h2>Trail map</h2>
+        <p class="hint">Every run drawn from Slopes GPS. Click a line for that run’s numbers.</p>
+      </div>
+      <div class="controls">
+        <label class="switch"><input type="checkbox" id="tglLifts" checked><span></span>Lifts</label>
+        <select id="colorMode" title="Colour runs by">
+          <option value="vertical">Colour by vertical</option>
+          <option value="speed">Colour by top speed</option>
+        </select>
+      </div>
+    </div>
+    <div class="day-chips" id="dayChips"></div>
+    <div class="legend" id="mapLegend"></div>
+    <div class="map-wrap">
+      <div id="map"></div>
+      <aside class="run-panel" id="runPanel">
+        <h3>Runs</h3>
+        <p class="empty">Tap a line on the map.</p>
+      </aside>
+    </div>
+  </section>
+
+  <section class="panel two-col">
+    <div class="card">
+      <h2>Vertical by day</h2>
+      <p class="hint">Metres descended, per riding day.</p>
+      <div class="chart-wrap"><canvas id="chartVert"></canvas></div>
+    </div>
+    <div class="card">
+      <h2>Top speed by day</h2>
+      <p class="hint">Fastest single run of each day, km/h.</p>
+      <div class="chart-wrap"><canvas id="chartSpeed"></canvas></div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <div><h2>Highlights</h2></div>
+    </div>
+    <div class="hl-grid" id="hlGrid"></div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <div>
+        <h2>Every run</h2>
+        <p class="hint">Sort and filter — click a row to find it on the map.</p>
+      </div>
+      <input id="runSearch" class="search" type="search" placeholder="Filter by date or resort…">
+    </div>
+    <div class="table-wrap">
+      <table class="runs-table" id="runsTable">
+        <thead>
+          <tr>
+            <th data-k="n">#</th>
+            <th data-k="date">Date</th>
+            <th data-k="resort">Resort</th>
+            <th data-k="vert_m" class="num">Vertical m</th>
+            <th data-k="dist_km" class="num">Distance km</th>
+            <th data-k="sec" class="num">Time</th>
+            <th data-k="top_kmh" class="num">Top km/h</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <div>
+        <h2>On the mountain</h2>
+        <p class="hint">Niseko &amp; Hakuba — photos (Creative Commons, credited).</p>
+      </div>
+    </div>
+    <div class="gallery" id="gallery"></div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><div><h2>Seasons</h2></div></div>
+    <div class="table-wrap"><table class="seasons-table" id="seasonsTable"></table></div>
+    <div class="compare" id="compare"></div>
+  </section>
+
+</main>
+
+<footer>
+  <p>Data: <strong>Slopes</strong> GPS logs (primary) · Garmin Connect check · Map tiles © OpenStreetMap contributors · OpenTopoMap (CC-BY-SA)</p>
+  <p class="muted">Built for Joe Hon · add a friend by dropping <code>data/&lt;name&gt;.json</code> and an entry in <code>data/athletes.json</code></p>
+</footer>
+
+<div class="lightbox" id="lightbox"><img alt=""><div class="lb-cap"></div></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
